@@ -1,5 +1,45 @@
 # SIA101 REST API – Movie Database
 
+## Table of Contents
+
+1. [Project Overview](#1-project-overview)
+2. [Technologies Used](#2-technologies-used)
+3. [Project Structure](#3-project-structure)
+   - [Main folders and files](#main-folders-and-files)
+4. [Installation and Setup](#4-installation-and-setup)
+   - [Requirements](#requirements)
+   - [Step 1 – Install dependencies](#step-1--install-dependencies)
+   - [Step 2 – Configure Firebase credentials](#step-2--configure-firebase-credentials)
+   - [Step 3 – Start the server](#step-3--start-the-server)
+5. [API Base URL and Authentication](#5-api-base-url-and-authentication)
+   - [Authentication endpoints](#authentication-endpoints)
+   - [Register – sample request](#register--sample-request)
+   - [Login – sample request](#login--sample-request)
+   - [Refresh token – sample request](#refresh-token--sample-request)
+   - [Bearer-token authorization](#bearer-token-authorization)
+6. [Resource Endpoints and HTTP Methods](#6-resource-endpoints-and-http-methods)
+   - [Endpoint summary](#endpoint-summary)
+   - [Full HTTP method map](#full-http-method-map)
+7. [Sample Request Bodies](#7-sample-request-bodies)
+   - [Movie](#movie--post-apimovies)
+   - [Genre](#genre--post-apigenres)
+   - [Director](#director--post-apidirectors)
+   - [Actor](#actor--post-apiactors)
+   - [MovieActor](#movieactor--post-apimovieactors)
+   - [Review](#review--post-apireviews)
+   - [Bulk creation](#bulk-creation)
+8. [Sample Responses and HTTP Status Codes](#8-sample-responses-and-http-status-codes)
+   - [Successful GET response](#successful-get-response)
+   - [Successful create response](#successful-create-response)
+   - [Successful update response](#successful-update-response)
+   - [Successful delete response](#successful-delete-response)
+   - [Common status codes to verify in Postman](#common-status-codes-to-verify-in-postman)
+9. [Postman Testing Procedure](#9-postman-testing-procedure)
+10. [GitHub Submission and Sensitive-File Safety](#10-github-submission-and-sensitive-file-safety)
+
+---
+
+
 ## 1. Project Overview
 
 The **SIA101 REST API** is a backend application built with Node.js and Express.js. It connects to **Firebase Cloud Firestore** through the Firebase Admin SDK and provides REST endpoints for managing a movie database.
