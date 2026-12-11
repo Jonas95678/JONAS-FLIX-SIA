@@ -119,11 +119,52 @@ All GET requests are public. Data-changing requests need a valid Bearer token.
 
 ## 4. GET query parameters
 
-Query parameters let you filter, search, sort, and paginate results. Add them after `?` in the URL. Combine multiple parameters with `&`.
+Query parameters let you filter, search, sort, and paginate records. Add them after `?` in the URL. Combine multiple parameters with `&`.
 
-**Important:** Query parameter examples below describe the updated movie GET controller. For the other five collections, use only query features that have actually been implemented in their current controllers. Do not assume every collection supports the same filters.
+The SIA101 REST API supports query parameters for all six collections: **Movies, Genres, Directors, Actors, MovieActors, and Reviews**. These options help retrieve specific records without displaying an entire collection.
 
-### Movies
+### Supported query parameters
+
+| Parameter | Description | Example |
+|---|---|---|
+| `field=value` | Retrieves records with an exact field value. | `?genreName=Action` |
+| `fieldContains=value` | Finds records where a text field contains the specified value. | `?titleContains=spider` |
+| `search=value` | Searches the configured searchable fields of a collection. | `?search=tom` |
+| `minField=value` | Retrieves records with a numeric or date value greater than or equal to the specified value. | `?minRating=7` |
+| `maxField=value` | Retrieves records with a numeric or date value less than or equal to the specified value. | `?maxRating=10` |
+| `sortBy=field` | Sorts the retrieved records using the specified field. | `?sortBy=rating&order=desc` |
+| `order=asc/desc` | Sets the sorting direction. Must be used with `sortBy`. | `?sortBy=title&order=asc` |
+| `page=value` | Specifies which page of results to retrieve. | `?page=2` |
+| `limit=value` | Specifies the maximum number of records per page. | `?limit=10` |
+
+### Collection query examples
+
+The following examples illustrate the kinds of fields that can be queried in each collection. Use the field names supported by the corresponding collection.
+
+| Collection | Example filters and searches |
+|---|---|
+| **Movies** | Filter by title, genre, director, release year, or Oscar status. Search title or description. Filter by minimum and maximum rating, duration, or release year. |
+| **Genres** | Filter by genre name or description. Search for genre information and sort genres alphabetically. |
+| **Directors** | Filter by first name, last name, nationality, or birth year. Search director information and filter by birth-year range. |
+| **Actors** | Filter by first name, last name, nationality, or birth year. Search actor information and filter by birth-year range. |
+| **MovieActors** | Filter by movie ID, actor ID, or character name. Search character and relationship information and sort by character name. |
+| **Reviews** | Filter by movie ID, reviewer name, rating, comment, or review date. Search review information, filter by rating or review-date range, and sort by date or rating. |
+
+### Example requests
+
+```http
+GET /api/movies?titleContains=spider
+GET /api/movies?minRating=7&maxRating=10
+GET /api/genres?genreName=Action
+GET /api/directors?lastNameContains=nolan
+GET /api/actors?nationality=American
+GET /api/movieActors?movieId=MOV001
+GET /api/reviews?minRating=8
+GET /api/movies?sortBy=releaseYear&order=desc
+GET /api/movies?page=1&limit=10
+```
+
+### Movie-specific query examples
 
 **GET** `/api/movies`
 
@@ -144,13 +185,14 @@ Query parameters let you filter, search, sort, and paginate results. Add them af
 | Sort | `?sortBy=rating&order=desc` | Highest rating first |
 | Pagination | `?limit=5&page=1` | First page, five results |
 
-Other supported numeric range fields are `releaseYear` and `duration`, for example:
+Other supported numeric range fields for movies are `releaseYear` and `duration`, for example:
+
 - `?minReleaseYear=2020&maxReleaseYear=2026`
 - `?minDuration=90&maxDuration=150`
 
 Other exact movie fields supported by the updated controller include `description`, `duration`, `rating`, `posterURL`, `backdropURL`, `id`, and `movieId`.
 
-### Combine movie query parameters
+### Combine query parameters
 
 ```http
 GET {{BASE_URL}}/api/movies?receivedOscar=true&minRating=8&sortBy=rating&order=desc&limit=10&page=1
@@ -160,15 +202,19 @@ This filters for Oscar movies rated at least 8, sorts them from highest rating t
 
 ### Query parameter rules
 
-- Boolean values must be `true` or `false`.
-- Numeric values must be valid numbers.
-- `order` must be `asc` or `desc` and must be used with `sortBy`.
-- `limit` must be from 1 to 500.
-- `page` must be a positive integer.
-- Unsupported query parameter names return HTTP 400.
-- Text exact matching and partial matching are case-insensitive.
+1. Query parameters are used with GET-all collection endpoints.
+2. Multiple query parameters can be combined in one request using `&`.
+3. Text matching is case-insensitive.
+4. Sorting supports `asc` (ascending) and `desc` (descending).
+5. `order` must be `asc` or `desc` and must be used with `sortBy`.
+6. Pagination starts at page `1`.
+7. `limit` must be between `1` and `500`.
+8. If pagination is requested without a page number, the default page is `1`; if no limit is supplied, the default limit is `20`.
+9. Without pagination parameters, all matching records are returned.
+10. Unsupported fields and invalid query values return HTTP `400 Bad Request`.
+11. Boolean values must be `true` or `false`, and numeric values must be valid numbers.
 
-The current movie query implementation fetches the movie collection and filters it in application memory. This is suitable for a small coursework dataset. For a large database, Firestore-side filtering and pagination would be more efficient.
+Filtering, sorting, and pagination are processed by the API after retrieving records from Firestore. This implementation is intended for the current coursework-sized dataset. For a large database, Firestore-side filtering and pagination would be more efficient.
 
 ---
 
