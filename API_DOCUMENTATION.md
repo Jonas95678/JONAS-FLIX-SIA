@@ -1,6 +1,6 @@
 # SIA101 REST API Guide
 
-This guide explains how to use the SIA101 REST API in Postman. It covers signing in, getting data, adding records, editing records, deleting records, and adding many records at once.
+This guide explains how to use the SIA101 REST API in Postman. It covers account registration and login, reading records, adding records, editing and deleting records, bulk uploads, query parameters, authentication, and common responses.
 
 **Base URL:** `http://localhost:3000`  
 **Database:** Firebase Cloud Firestore
@@ -9,7 +9,7 @@ This guide explains how to use the SIA101 REST API in Postman. It covers signing
 
 ## 1. Quick guide: which requests need a token?
 
-A **token** is used to prove that you are signed in.
+A token proves that you are signed in.
 
 | What you want to do | HTTP method | Token needed? |
 |---|---|---|
@@ -28,13 +28,13 @@ The six data sections are **Movies, Genres, Directors, Actors, MovieActors, and 
 
 ### How to add your token in Postman
 
-1. Open the request that you want to send.
+1. Open the request.
 2. Select **Authorization**.
 3. Set **Auth Type** to **Bearer Token**.
-4. Paste the value of `token` from your login or registration response.
+4. Paste the `token` value from your login or registration response.
 5. Send the request.
 
-Paste only the token value. Do not type the word `Bearer` in the Token field. Postman adds it for you.
+Paste only the token value. Do not type `Bearer` in the Token field; Postman adds it automatically.
 
 ---
 
@@ -55,15 +55,11 @@ Body → raw → JSON:
 }
 ```
 
-If successful, the response includes the user's `uid`, `email`, `token`, `idToken`, `refreshToken`, and `expiresIn`.
-
-Use `token` (or `idToken`, which is the same ID token) for protected requests.
+The response includes account information and authentication tokens. Use the returned `token` (or `idToken`) for protected requests.
 
 ### Log in
 
 **POST** `/api/auth/login`
-
-Body → raw → JSON:
 
 ```json
 {
@@ -72,15 +68,11 @@ Body → raw → JSON:
 }
 ```
 
-The response gives you a fresh `token` and a `refreshToken`. Use the `token` for protected requests.
+Copy the returned `token` for protected requests.
 
-### Get a new token when the old one expires
-
-Firebase ID tokens normally expire after about **1 hour**.
+### Refresh an expired token
 
 **POST** `/api/auth/refresh`
-
-Body → raw → JSON:
 
 ```json
 {
@@ -88,21 +80,19 @@ Body → raw → JSON:
 }
 ```
 
-Copy the new `token` from the response and use it in Postman's Bearer Token field. Save the newly returned `refreshToken` too.
+Copy the new `token` from the response. Save the newly returned `refreshToken` as well. If refreshing fails because the refresh token is invalid or revoked, log in again.
 
-**Remember the difference:**
-- `token` / `idToken` — use this as the Bearer token.
-- `refreshToken` — send this only to `/api/auth/refresh` to get a new ID token.
+**Remember:**
+- `token` / `idToken` — use as the Bearer token.
+- `refreshToken` — send only to `/api/auth/refresh`.
 
-If refreshing fails because the refresh token is invalid or revoked, log in again using `/api/auth/login`.
-
-Keep both tokens private. Do not share them in screenshots or public messages.
+Keep both tokens private.
 
 ---
 
 ## 3. The six data sections
 
-Each section uses the same basic requests. Replace `{resource}` with the section name and `:id` with the record's ID.
+Replace `{resource}` with the resource name and `:id` with an actual record ID.
 
 | Action | Request |
 |---|---|
@@ -114,8 +104,6 @@ Each section uses the same basic requests. Replace `{resource}` with the section
 | Edit selected fields | `PATCH /api/{resource}/:id` |
 | Delete a record | `DELETE /api/{resource}/:id` |
 
-Use one of these resource names:
-
 | Data section | Resource name | Example ID |
 |---|---|---|
 | Movies | `movies` | `MOV001` |
@@ -125,30 +113,83 @@ Use one of these resource names:
 | MovieActors | `movieActors` | `MA001` |
 | Reviews | `reviews` | `REV001` |
 
-All GET requests are public. The other data-changing requests need a valid Bearer token.
+All GET requests are public. Data-changing requests need a valid Bearer token.
 
 ---
 
-## 4. Fields to send when adding a record
+## 4. GET query parameters
 
-Send the fields shown for the section you are adding. The API creates the record ID automatically, so **do not add an ID field** to the request body.
+Query parameters let you filter, search, sort, and paginate results. Add them after `?` in the URL. Combine multiple parameters with `&`.
+
+**Important:** Query parameter examples below describe the updated movie GET controller. For the other five collections, use only query features that have actually been implemented in their current controllers. Do not assume every collection supports the same filters.
+
+### Movies
+
+**GET** `/api/movies`
+
+| Feature | Example | Meaning |
+|---|---|---|
+| Oscar movies | `?receivedOscar=true` | Movies with `receivedOscar` set to true |
+| Non-Oscar movies | `?receivedOscar=false` | Movies with `receivedOscar` set to false |
+| Exact title | `?title=Inception` | Exact title match (case-insensitive) |
+| Release year | `?releaseYear=2025` | Movies released in 2025 |
+| Genre | `?genreId=GEN001` | Movies with this genre ID |
+| Director | `?directorId=DIR001` | Movies with this director ID |
+| Minimum rating | `?minRating=8` | Rating is at least 8 |
+| Maximum rating | `?maxRating=10` | Rating is at most 10 |
+| Rating range | `?minRating=7&maxRating=10` | Rating is between 7 and 10 |
+| Partial title | `?titleContains=spider` | Title contains “spider” |
+| Partial description | `?descriptionContains=dream` | Description contains “dream” |
+| Search | `?search=adventure` | Searches title and description |
+| Sort | `?sortBy=rating&order=desc` | Highest rating first |
+| Pagination | `?limit=5&page=1` | First page, five results |
+
+Other supported numeric range fields are `releaseYear` and `duration`, for example:
+- `?minReleaseYear=2020&maxReleaseYear=2026`
+- `?minDuration=90&maxDuration=150`
+
+Other exact movie fields supported by the updated controller include `description`, `duration`, `rating`, `posterURL`, `backdropURL`, `id`, and `movieId`.
+
+### Combine movie query parameters
+
+```http
+GET {{BASE_URL}}/api/movies?receivedOscar=true&minRating=8&sortBy=rating&order=desc&limit=10&page=1
+```
+
+This filters for Oscar movies rated at least 8, sorts them from highest rating to lowest, and returns up to ten results on page one.
+
+### Query parameter rules
+
+- Boolean values must be `true` or `false`.
+- Numeric values must be valid numbers.
+- `order` must be `asc` or `desc` and must be used with `sortBy`.
+- `limit` must be from 1 to 500.
+- `page` must be a positive integer.
+- Unsupported query parameter names return HTTP 400.
+- Text exact matching and partial matching are case-insensitive.
+
+The current movie query implementation fetches the movie collection and filters it in application memory. This is suitable for a small coursework dataset. For a large database, Firestore-side filtering and pagination would be more efficient.
+
+---
+
+## 5. Fields to send when adding a record
+
+The API generates IDs automatically. Do not include generated ID fields in create request bodies.
 
 ### Movies — `/api/movies`
 
-| Field | What it means |
+| Field | Meaning |
 |---|---|
 | `title` | Movie title |
-| `description` | Short description of the movie |
-| `releaseYear` | Year the movie was released |
-| `genreId` | ID of the movie's genre |
-| `directorId` | ID of the movie's director |
+| `description` | Movie description |
+| `releaseYear` | Release year |
+| `genreId` | Existing genre ID |
+| `directorId` | Existing director ID |
 | `duration` | Movie length |
 | `rating` | Movie rating |
-| `receivedOscar` | Oscar recognition value |
-| `posterURL` | Link to the movie poster |
-| `backdropURL` | Link to the movie backdrop |
-
-Example:
+| `receivedOscar` | Boolean value: `true` or `false` |
+| `posterURL` | Direct image URL for the poster |
+| `backdropURL` | Direct image URL for the backdrop |
 
 ```json
 {
@@ -198,7 +239,7 @@ Example:
 
 ### MovieActors — `/api/movieActors`
 
-This section connects an actor to a movie.
+This connects an actor to a movie.
 
 ```json
 {
@@ -220,21 +261,19 @@ This section connects an actor to a movie.
 }
 ```
 
-Use IDs that already exist in your database when filling in `genreId`, `directorId`, `movieId`, or `actorId`.
+Use IDs that already exist when linking movies, genres, directors, and actors.
 
 ---
 
-## 5. Add many records at once (Bulk)
+## 6. Add many records at once (Bulk)
 
-Bulk means sending several records in one request instead of adding them one by one.
-
-Bulk requests need a Bearer token. The request body must contain a non-empty array with no more than **450 records**. Each record must include the required fields for its section.
+Bulk requests add several records in one request. They need a Bearer token. The request body must contain a non-empty array with no more than **450 records**. Each record must contain all required fields for its section.
 
 ### Bulk Movies
 
 **POST** `/api/movies/bulk`
 
-Movies accepts either a `movies` array or a `records` array. Example using `movies`:
+Movies accepts either a `movies` array or a `records` array. Example:
 
 ```json
 {
@@ -277,9 +316,7 @@ Use the matching endpoint:
 - `POST /api/movieActors/bulk`
 - `POST /api/reviews/bulk`
 
-For these five sections, put the records inside a `records` array.
-
-Example for Actors:
+For these five sections, place records inside a `records` array. Example for Actors:
 
 ```json
 {
@@ -300,13 +337,13 @@ Example for Actors:
 }
 ```
 
-Change the fields to match the section you are uploading. The API checks the records before saving them. If validation fails, the request returns an error and the bulk records are not saved. A successful request returns the number of records created and the created records.
+Change the fields to match the section. The API validates the records before saving. A successful response reports the number of records created and the created records.
 
 ---
 
-## 6. Edit and delete records
+## 7. Edit and delete records
 
-These examples use Movies or Genres. Use the same pattern for the other sections.
+These examples use Movies and Genres. The same URL pattern applies to the other sections.
 
 ### Replace a record — PUT
 
@@ -321,9 +358,9 @@ PUT replaces the record's fields. Send all required fields for that section.
 }
 ```
 
-### Edit only selected fields — PATCH
+### Edit selected fields — PATCH
 
-PATCH changes only the fields you include. You do not need to send every field.
+PATCH changes only the fields included in the body.
 
 **PATCH** `/api/movies/MOV001`
 
@@ -338,61 +375,60 @@ PATCH changes only the fields you include. You do not need to send every field.
 
 **DELETE** `/api/movies/MOV001`
 
-Replace `MOV001` with the ID of the record you want to delete. A successful delete returns a success response. If the record does not exist, the API returns `404`.
+Replace `MOV001` with the actual record ID. A successful delete returns a success response. If the record does not exist, the API returns `404`.
 
 ---
 
-## 7. How record IDs work
+## 8. How record IDs work
 
-You do not need to create IDs yourself. The API generates them when you add records.
+The API generates IDs when records are created.
 
-| Data section | ID format | Example |
+| Data section | ID prefix | Example |
 |---|---|---|
-| Movies | `MOV` + number | `MOV001` |
-| Genres | `GEN` + number | `GEN001` |
-| Directors | `DIR` + number | `DIR001` |
-| Actors | `ACT` + number | `ACT001` |
-| MovieActors | `MA` + number | `MA001` |
-| Reviews | `REV` + number | `REV001` |
+| Movies | `MOV` | `MOV001` |
+| Genres | `GEN` | `GEN001` |
+| Directors | `DIR` | `DIR001` |
+| Actors | `ACT` | `ACT001` |
+| MovieActors | `MA` | `MA001` |
+| Reviews | `REV` | `REV001` |
 
-When you delete a record through the API, its ID number becomes available to be used again in that section. Single-record and bulk requests use the same ID generator for each section.
+The ID number is generated by the API. When a record is deleted through the API, its ID number may become available for reuse, according to the ID generator's behavior. Single and bulk creation use the shared ID-generation logic.
 
 ---
 
-## 8. Common response codes
+## 9. Common response codes
 
-| Code | Simple meaning |
+| Code | Meaning |
 |---|---|
-| `200` | The request worked. |
-| `201` | A record or account was created. |
-| `400` | Something is missing or incorrect in the request. |
-| `401` | The token is missing, invalid, or expired, or the login details are incorrect. |
-| `404` | The record could not be found. |
-| `409` | The email is already registered. |
-| `500` | Something went wrong on the server. |
+| `200` | Request successful |
+| `201` | Record or account created |
+| `400` | Missing, invalid, or unsupported request data |
+| `401` | Token missing, invalid, or expired; or login credentials incorrect |
+| `404` | Record not found |
+| `409` | Email already registered (if returned by the registration handler) |
+| `500` | Server error |
 
-Error responses include a `message` explaining the problem.
-
----
-
-## 9. Example workflow in Postman
-
-Here is a normal order for using the API:
-
-1. **Create an account:** Send `POST /api/auth/register` with an email and password. If you already have an account, skip this step.
-2. **Log in:** Send `POST /api/auth/login` with your email and password.
-3. **Copy the token:** Copy the `token` value from the response.
-4. **View records:** Use GET requests. You do not need to add a token.
-5. **Make changes:** For POST, PUT, PATCH, DELETE, or bulk requests, add the token under **Authorization → Bearer Token**.
-6. **Refresh when needed:** If the token expires, send your saved `refreshToken` to `POST /api/auth/refresh`. Use the new `token` returned by that request.
+Error responses include a message describing the problem.
 
 ---
 
-## 10. Important reminders
+## 10. Example workflow in Postman
+
+1. Register using `POST /api/auth/register`, or skip this if you already have an account.
+2. Log in using `POST /api/auth/login`.
+3. Copy the `token` value from the response.
+4. Use GET requests to view records. No token is needed.
+5. For POST, PUT, PATCH, DELETE, or bulk requests, select **Authorization → Bearer Token** and paste the token.
+6. If the token expires, send the saved `refreshToken` to `POST /api/auth/refresh`, then use the new `token`.
+
+---
+
+## 11. Important reminders
 
 - GET requests for all six data sections are public. Anyone who can reach the API can read those records.
 - Keep your `token` and `refreshToken` private.
 - Do not include generated ID fields in create requests.
-- For PUT, send all required fields. For PATCH, send only the fields you want to change.
-- Use existing IDs when linking movies, genres, directors, and actors.
-- The API checks allowed field names and required fields, but it does not perform every possible check on data types, rating ranges, URLs, or whether linked IDs exist.
+- PUT requires all fields required by the resource. PATCH requires only the fields being changed.
+- Use existing IDs when linking related records.
+- The API validates allowed field names and required fields. It may not validate every possible data type, rating range, URL, or whether linked IDs exist.
+- Keep `.env` and Firebase service-account credentials out of GitHub.
