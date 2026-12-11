@@ -5,6 +5,41 @@ This guide explains how to use the SIA101 REST API in Postman. It covers account
 **Base URL:** `http://localhost:3000`  
 **Database:** Firebase Cloud Firestore
 
+## Table of Contents
+
+1. [Quick guide: which requests need a token?](#1-quick-guide-which-requests-need-a-token)
+   - [How to add your token in Postman](#how-to-add-your-token-in-postman)
+2. [Account requests](#2-account-requests)
+   - [Create an account](#create-an-account)
+   - [Log in](#log-in)
+   - [Refresh an expired token](#refresh-an-expired-token)
+3. [The six data sections](#3-the-six-data-sections)
+4. [GET query parameters](#4-get-query-parameters)
+   - [Supported query parameters](#supported-query-parameters)
+   - [Collection query examples](#collection-query-examples)
+   - [Example requests](#example-requests)
+   - [Movie-specific query examples](#movie-specific-query-examples)
+   - [Combine query parameters](#combine-query-parameters)
+   - [Query parameter rules](#query-parameter-rules)
+5. [Fields to send when adding a record](#5-fields-to-send-when-adding-a-record)
+   - [Movies](#movies--apimovies)
+   - [Genres](#genres--apigenres)
+   - [Directors](#directors--apidirectors)
+   - [Actors](#actors--apiactors)
+   - [MovieActors](#movieactors--apimovieactors)
+   - [Reviews](#reviews--apireviews)
+6. [Add many records at once (Bulk)](#6-add-many-records-at-once-bulk)
+   - [Bulk Movies](#bulk-movies)
+   - [Bulk Genres, Directors, Actors, MovieActors, and Reviews](#bulk-genres-directors-actors-movieactors-and-reviews)
+7. [Edit and delete records](#7-edit-and-delete-records)
+   - [Replace a record — PUT](#replace-a-record--put)
+   - [Edit selected fields — PATCH](#edit-selected-fields--patch)
+   - [Delete a record — DELETE](#delete-a-record--delete)
+8. [How record IDs work](#8-how-record-ids-work)
+9. [Common response codes](#9-common-response-codes)
+10. [Example workflow in Postman](#10-example-workflow-in-postman)
+11. [Important reminders](#11-important-reminders)
+
 ---
 
 ## 1. Quick guide: which requests need a token?
